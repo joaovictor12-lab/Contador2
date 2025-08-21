@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contador Diário</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      color: #fff;
+    }
+    header { margin-top: 30px; text-align: center; }
+    h1 { font-size: 1.8em; margin-bottom: 10px; text-shadow: 1px 1px 4px rgba(0,0,0,0.4); }
+    #contador {
+      font-size: 4em; margin: 30px 0; font-weight: bold;
+      background: rgba(255, 255, 255, 0.15); padding: 20px 40px;
+      border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .botoes { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
+    button {
+      font-size: 1.1em; padding: 12px 22px; border: none; border-radius: 12px;
+      cursor: pointer; transition: 0.2s; font-weight: bold; box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    }
+    button:active { transform: scale(0.95); }
+    .mais { background: #28a745; color: #fff; }
+    .menos { background: #dc3545; color: #fff; }
+    .reset { background: #ffc107; color: #000; }
+    .salvar { background: #17a2b8; color: #fff; }
+    .exportar { background: #007bff; color: #fff; }
+    .limpar { background: #ff4444; color: #fff; }
+    .relatorio { background: #6f42c1; color: #fff; }
+    #historico, #relatorioMensal {
+      margin-top: 25px; background: rgba(255, 255, 255, 0.15);
+      padding: 15px; border-radius: 15px; width: 90%; max-width: 480px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    h3 { margin: 0 0 10px; text-align: center; font-size: 1.2em; text-shadow: 1px 1px 3px rgba(0,0,0,0.3); }
+    ul { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; }
+    li {
+      padding: 8px; margin: 4px 0; background: rgba(255,255,255,0.2);
+      border-radius: 8px; font-size: 1em;
+    }
+    .limpar-btn { display: flex; justify-content: center; margin-top: 12px; }
+    #relatorioMensal p {
+      margin: 6px 0; font-size: 1em; padding: 6px;
+      background: rgba(255,255,255,0.2); border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📊 Contador Diário</h1>
+  </header>
+
+  <div id="contador">0</div>
+
+  <div class="botoes">
+    <button class="mais" onclick="alterar(1)">+1</button>
+    <button class="menos" onclick="alterar(-1)">-1</button>
+    <button class="reset" onclick="resetar()">🔄 Resetar</button>
+  </div>
+
+  <div class="botoes">
+    <button class="salvar" onclick="salvar()">💾 Salvar Dia</button>
+    <button class="exportar" onclick="exportar()">📤 Exportar CSV</button>
+    <button class="relatorio" onclick="gerarRelatorio()">📅 Relatório Mensal</button>
+  </div>
+
+  <div id="historico">
+    <h3>Histórico</h3>
+    <ul id="lista"></ul>
+    <div class="limpar-btn">
+      <button class="limpar" onclick="limparHistorico()">🗑️ Limpar Histórico</button>
+    </div>
+  </div>
+
+  <div id="relatorioMensal" style="display:none;">
+    <h3>📅 Relatório Mensal</h3>
+    <div id="conteudoRelatorio"></div>
+    <div class="limpar-btn">
+      <button class="exportar" onclick="exportarRelatorio()">📸 Exportar como Imagem</button>
+    </div>
+  </div>
+
+  <script>
+    let contador = 0;
+    let historico = JSON.parse(localStorage.getItem("historico")) || [];
+
+    function atualizar() {
+      document.getElementById("contador").innerText = contador;
+    }
+
+    function alterar(valor) {
+      contador += valor;
+      atualizar();
+    }
+
+    function resetar() {
+      contador = 0;
+      atualizar();
+    }
+
+    function salvar() {
+      const hoje = new Date();
+      const dataFormatada = hoje.toLocaleDateString("pt-BR");
+      historico.push({ data: dataFormatada, valor: contador });
+      localStorage.setItem("historico", JSON.stringify(historico));
+      mostrarHistorico();
+      resetar();
+    }
+
+    function mostrarHistorico() {
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+      historico.forEach(item => {
+        let li = document.createElement("li");
+        li.textContent = `${item.data}: ${item.valor}`;
+        lista.appendChild(li);
+      });
+    }
+
+    function exportar() {
+      let csv = "Data,Contagem\n";
+      historico.forEach(item => {
+        csv += `${item.data},${item.valor}\n`;
+      });
+
+      let blob = new Blob([csv], { type: "text/csv" });
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement("a");
+      a.href = url;
+      a.download = "contagens.csv";
+      a.click();
+    }
+
+    function limparHistorico() {
+      if (confirm("Tem certeza que deseja apagar todo o histórico?")) {
+        historico = [];
+        localStorage.removeItem("historico");
+        mostrarHistorico();
+      }
+    }
+
+    function gerarRelatorio() {
+      const relatorioDiv = document.getElementById("conteudoRelatorio");
+      relatorioDiv.innerHTML = "";
+
+      if (historico.length === 0) {
+        relatorioDiv.innerHTML = "<p>⚠️ Nenhum dado disponível.</p>";
+        document.getElementById("relatorioMensal").style.display = "block";
+        return;
+      }
+
+      // Organiza dados em semanas (Seg → Dom)
+      let semanas = {};
+      historico.forEach(item => {
+        let [dia, mes, ano] = item.data.split("/").map(Number);
+        let data = new Date(ano, mes - 1, dia);
+
+        // Encontrar a segunda-feira da semana dessa data
+        let segunda = new Date(data);
+        let diaSemana = data.getDay(); // 0=Dom, 1=Seg...
+        let diff = (diaSemana + 6) % 7; // deslocamento até segunda
+        segunda.setDate(data.getDate() - diff);
+
+        let domingo = new Date(segunda);
+        domingo.setDate(segunda.getDate() + 6);
+
+        let chave = `${segunda.toLocaleDateString("pt-BR")} até ${domingo.toLocaleDateString("pt-BR")}`;
+        if (!semanas[chave]) semanas[chave] = 0;
+        semanas[chave] += item.valor;
+      });
+
+      // Exibe relatório
+      Object.keys(semanas).sort().forEach((semana, i) => {
+        let p = document.createElement("p");
+        p.textContent = `Semana ${i + 1} (${semana}): ${semanas[semana]}`;
+        relatorioDiv.appendChild(p);
+      });
+
+      document.getElementById("relatorioMensal").style.display = "block";
+    }
+
+    function exportarRelatorio() {
+      const relatorio = document.getElementById("relatorioMensal");
+      html2canvas(relatorio).then(canvas => {
+        let link = document.createElement("a");
+        link.download = "relatorio_mensal.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+    }
+
+    mostrarHistorico();
+    atualizar();
+  </script>
+</body>
+</html>
